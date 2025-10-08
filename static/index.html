@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YOLO Object Detection</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 30px; }
+    #preview, #annotated { max-width: 400px; margin: 10px auto; display: block; border: 1px solid #ccc; }
+    #status { margin: 10px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>YOLO Object Detection</h1>
+  
+  <!-- Upload Form -->
+  <form id="uploadForm">
+    <input type="file" id="fileInput" name="file" accept="image/*" required>
+    <button type="submit">Upload & Detect</button>
+  </form>
+
+  <!-- Show uploaded image preview -->
+  <h3>Uploaded Image</h3>
+  <img id="preview" src="#" alt="Preview will appear here" style="display:none;"/>
+
+  <!-- Status text -->
+  <div id="status"></div>
+
+  <!-- Show detection result -->
+  <h3>Annotated Result</h3>
+  <img id="annotated" src="#" alt="Result will appear here" style="display:none;"/>
+
+  <script>
+    const form = document.getElementById("uploadForm");
+    const fileInput = document.getElementById("fileInput");
+    const preview = document.getElementById("preview");
+    const status = document.getElementById("status");
+    const annotated = document.getElementById("annotated");
+
+    // Show image preview when selected
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      if (file) {
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+      }
+    });
+
+    // Handle form submit
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const file = fileInput.files[0];
+      if (!file) return alert("Please select an image!");
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      status.textContent = "⏳ Uploading & Detecting...";
+      annotated.style.display = "none";
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/predict", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!res.ok) {
+          throw new Error(`Server error: ${res.status}`);
+        }
+
+        const data = await res.json();
+        annotated.src = data.annotated_image;
+        annotated.style.display = "block";
+        status.textContent = "✅ Detection complete!";
+      } catch (err) {
+        console.error(err);
+        status.textContent = "❌ Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
